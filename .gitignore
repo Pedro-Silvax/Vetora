@@ -1,0 +1,7 @@
+# Variáveis de ambiente com segredos (usar .env.example como modelo)
+.env
+.env.*
+!.env.example
+
+node_modules/
+.DS_Store

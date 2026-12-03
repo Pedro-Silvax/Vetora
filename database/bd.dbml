@@ -1,0 +1,263 @@
+Enum estadoCatalogo {
+  disponivel
+  indisponivel
+}
+
+Enum estadoUnidade {
+  disponivel
+  reservada
+  alugada
+  emManutencao
+  abatida
+}
+
+Enum tamanhoCacifo {
+  P
+  M
+  G
+  XL
+}
+
+Enum estadoPorta {
+  fechada
+  aberta
+  avariada
+}
+
+Enum estadoAluguer {
+  reservado
+  prontoLevantamento
+  ativo
+  atrasado
+  emVerificacao
+  concluido
+  cancelado
+}
+
+Enum estadoReparacao {
+  aberta
+  emCurso
+  concluida
+}
+
+Enum estadoPagamento {
+  pendente
+  pago
+  falhado
+  reembolsado
+}
+
+Enum metodoPagamento {
+  mbway
+  cartao
+  multibanco
+}
+
+Enum estadoCaucao {
+  retida
+  devolvidaTotal
+  devolvidaParcial
+  executada
+}
+
+Enum tipoEventoHistorico {
+  acessoQrCode
+  acessoCodigoPin
+  acessoCartaoFuncionario
+  acessoWebsite
+  aberturaPorta
+  fechoPorta
+  leituraSensorPeso
+  leituraSensorTemperatura
+  alertaPortaAvariada
+  alertaPortaAberta
+  alertaAberturaForcada
+}
+
+Table Pessoa {
+  idPessoa int [pk, increment]
+  nome varchar(100) [not null]
+  email varchar(150) [unique, not null]
+  telefone varchar(20)
+  passwordHash varchar(255) [not null]
+  dataRegisto datetime [not null]
+  dataEliminacao datetime [note: 'soft delete: null = conta ativa']
+}
+
+Table Funcionario {
+  idPessoa int [pk, ref: - Pessoa.idPessoa]
+  idEstacao int [ref: > Estacao.idEstacao, note: 'estação que supervisiona (null para cargos sem estação)']
+  numeroCartao varchar(50) [unique, not null]
+  cargo varchar(50) [not null]
+  ativo boolean [not null, default: true]
+}
+
+Table Cliente {
+  idPessoa int [pk, ref: - Pessoa.idPessoa]
+  nif varchar(20) [unique]
+}
+
+Table Categoria {
+  idCategoria int [pk, increment]
+  nome varchar(50) [unique, not null]
+}
+
+Table Ferramenta {
+  idFerramenta int [pk, increment]
+  idCategoria int [not null, ref: > Categoria.idCategoria]
+  nome varchar(100) [not null]
+  marca varchar(50)
+  descricao text
+  precoDia decimal(8,2) [not null]
+  valorCaucao decimal(8,2) [not null, default: 0.00]
+  estado estadoCatalogo [not null, default: 'disponivel', note: 'quantidades e esgotada calculam-se a partir de UnidadeFerramenta']
+}
+
+Table UnidadeFerramenta {
+  idUnidade int [pk, increment]
+  idFerramenta int [not null, ref: > Ferramenta.idFerramenta]
+  numeroSerie varchar(50) [unique, not null]
+  estado estadoUnidade [not null, default: 'disponivel']
+  dataAquisicao date
+}
+
+Table Especificacao {
+  idEspecificacao int [pk, increment]
+  nome varchar(100) [unique, not null]
+  unidade varchar(20)
+}
+
+Table FerramentaEspecificacao {
+  idFerramenta int [not null, ref: > Ferramenta.idFerramenta]
+  idEspecificacao int [not null, ref: > Especificacao.idEspecificacao]
+  valor varchar(50) [not null]
+  ordem int [note: 'ordem de apresentação no site']
+
+  indexes {
+    (idFerramenta, idEspecificacao) [pk]
+  }
+}
+
+Table Acessorio {
+  idAcessorio int [pk, increment]
+  nome varchar(100) [unique, not null]
+}
+
+Table FerramentaAcessorio {
+  idFerramenta int [not null, ref: > Ferramenta.idFerramenta]
+  idAcessorio int [not null, ref: > Acessorio.idAcessorio]
+  quantidade int [not null, default: 1]
+
+  indexes {
+    (idFerramenta, idAcessorio) [pk]
+  }
+}
+
+Table Estacao {
+  idEstacao int [pk, increment]
+  nome varchar(100) [not null]
+  morada varchar(255) [not null]
+  codigoPostal varchar(20)
+}
+
+Table Cacifo {
+  idCacifo int [pk, increment]
+  idEstacao int [not null, ref: > Estacao.idEstacao]
+  numeroPorta int [not null]
+  tamanho tamanhoCacifo [not null]
+  estadoPorta estadoPorta [not null, default: 'fechada']
+
+  indexes {
+    (idEstacao, numeroPorta) [unique]
+  }
+}
+
+Table Inventario {
+  idInventario int [pk, increment]
+  idUnidade int [not null, ref: > UnidadeFerramenta.idUnidade]
+  idCacifo int [not null, ref: > Cacifo.idCacifo]
+  dataEntrada datetime [not null]
+  dataSaida datetime [note: 'null = unidade atualmente dentro do cacifo']
+}
+
+Table Historico {
+  idHistorico int [pk, increment]
+  idCacifo int [not null, ref: > Cacifo.idCacifo]
+  idPessoa int [ref: > Pessoa.idPessoa, note: 'Cliente ou Funcionário que interagiu (null se for leitura automática de sensor)']
+  idAluguer int [ref: > Aluguer.idAluguer, note: 'Preenchido quando o acesso pertence a um aluguer']
+  tipoEvento tipoEventoHistorico [not null]
+  valorLeitura decimal(10,2) [note: 'Usado apenas para leituras de sensores (ex: peso em kg)']
+  unidade varchar(20) [note: 'ex: kg, °C']
+  detalhes varchar(255) [note: 'ex: Cartão #402 lido com sucesso, QR Code validado']
+  dataHora datetime [not null]
+
+  indexes {
+    (idCacifo, dataHora)
+  }
+}
+
+Table Seguro {
+  idSeguro int [pk, increment]
+  tipo varchar(50) [not null]
+  preco decimal(8,2) [not null]
+}
+
+Table Aluguer {
+  idAluguer int [pk, increment]
+  idCliente int [not null, ref: > Cliente.idPessoa]
+  idSeguro int [ref: > Seguro.idSeguro]
+  dataReserva datetime [not null]
+  dataLevantamentoPrevista datetime [not null]
+  dataLevantamentoReal datetime
+  dataDevolucaoPrevista datetime [not null]
+  dataDevolucaoReal datetime
+  estado estadoAluguer [not null, default: 'reservado']
+  codigoAcesso varchar(20) [unique, not null, note: 'Código PIN ou token do QR Code']
+  numeroReferencia varchar(30) [unique, not null]
+  valorTotal decimal(10,2) [not null]
+}
+
+Table ItemAluguer {
+  idItemAluguer int [pk, increment]
+  idAluguer int [not null, ref: > Aluguer.idAluguer]
+  idUnidade int [not null, ref: > UnidadeFerramenta.idUnidade]
+  idCacifoLevantamento int [not null, ref: > Cacifo.idCacifo]
+  idCacifoDevolucao int [ref: > Cacifo.idCacifo]
+  precoDiaAplicado decimal(8,2) [not null]
+
+  indexes {
+    (idAluguer, idUnidade) [unique]
+  }
+}
+
+Table Pagamento {
+  idPagamento int [pk, increment]
+  idAluguer int [not null, ref: > Aluguer.idAluguer]
+  valorAluguer decimal(10,2) [not null]
+  metodo metodoPagamento [not null]
+  estado estadoPagamento [not null, default: 'pendente']
+  dataPagamento datetime
+  valorCaucao decimal(10,2) [not null, default: 0.00]
+  estadoCaucao estadoCaucao [not null, default: 'retida']
+  valorCaucaoDevolvido decimal(10,2)
+}
+
+Table TesteDevolucao {
+  idTeste int [pk, increment]
+  idItemAluguer int [unique, not null, ref: > ItemAluguer.idItemAluguer]
+  idFuncionario int [not null, ref: > Funcionario.idPessoa]
+  aprovado boolean [not null]
+  observacoes text
+  dataTeste datetime [not null]
+}
+
+Table Manutencao {
+  idManutencao int [pk, increment]
+  idUnidade int [not null, ref: > UnidadeFerramenta.idUnidade]
+  idFuncionario int [not null, ref: > Funcionario.idPessoa]
+  idTesteOrigem int [ref: > TesteDevolucao.idTeste]
+  descricaoAvaria text [not null]
+  dataRegisto datetime [not null]
+  dataConclusao datetime
+  estadoReparacao estadoReparacao [not null, default: 'aberta']
+}
