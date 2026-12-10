@@ -1,8 +1,14 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, StatusBar, Platform } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { COLOR_BG_MAIN, COLOR_PRIMARY_DARK } from './styles/color';
+import {
+  COLOR_BG_MAIN,
+  COLOR_PRIMARY_DARK,
+  COLOR_TRANSPARENT,
+} from './styles/color';
 
+import LoginScreen from './screens/LoginScreen';
+import CriarContaScreen from './screens/CriarContaScreen';
 import DashboardScreen from './screens/DashboardScreen';
 import FerramentasScreen from './screens/FerramentasScreen';
 import DetalhesFerramentaScreen from './screens/DetalhesFerramentaScreen';
@@ -12,10 +18,17 @@ import ConfiguracoesScreen from './screens/ConfiguracoesScreen';
 import ContactarNosScreen from './screens/ContactarNosScreen';
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState('Dashboard');
+  const [currentScreen, setCurrentScreen] = useState('Login');
+
+  const isAuthScreen =
+    currentScreen === 'Login' || currentScreen === 'CriarConta';
 
   const renderScreen = () => {
     switch (currentScreen) {
+      case 'Login':
+        return <LoginScreen onNavigate={setCurrentScreen} />;
+      case 'CriarConta':
+        return <CriarContaScreen onNavigate={setCurrentScreen} />;
       case 'Dashboard':
         return <DashboardScreen onNavigate={setCurrentScreen} />;
       case 'Ferramentas':
@@ -31,18 +44,30 @@ export default function App() {
       case 'ContactarNos':
         return <ContactarNosScreen onNavigate={setCurrentScreen} />;
       default:
-        return <DashboardScreen onNavigate={setCurrentScreen} />;
+        return <LoginScreen onNavigate={setCurrentScreen} />;
     }
   };
 
   return (
     <SafeAreaProvider>
-      <View style={styles.topSafeAreaFill}>
+      <View
+        style={[
+          styles.topSafeAreaFill,
+          isAuthScreen && styles.authSafeAreaFill,
+        ]}
+      >
         <StatusBar
           barStyle="light-content"
-          backgroundColor={COLOR_PRIMARY_DARK}
+          translucent={isAuthScreen}
+          backgroundColor={isAuthScreen ? COLOR_TRANSPARENT : COLOR_PRIMARY_DARK}
         />
-        <SafeAreaView style={styles.safeContainer} edges={['top']}>
+        <SafeAreaView
+          style={[
+            styles.safeContainer,
+            isAuthScreen && styles.authSafeAreaFill,
+          ]}
+          edges={isAuthScreen ? [] : ['top']}
+        >
           <View style={styles.mainViewport}>{renderScreen()}</View>
         </SafeAreaView>
       </View>
@@ -54,6 +79,9 @@ const styles = StyleSheet.create({
   topSafeAreaFill: {
     flex: 1,
     backgroundColor: COLOR_PRIMARY_DARK,
+  },
+  authSafeAreaFill: {
+    backgroundColor: COLOR_BG_MAIN,
   },
   safeContainer: {
     flex: 1,

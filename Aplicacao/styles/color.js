@@ -10,6 +10,9 @@ export const COLOR_BADGE_DARK = '#3B0004';
 
 export const COLOR_PRIMARY_ORANGE = '#F3500A';
 export const COLOR_ORANGE_DARK = '#B93209';
+export const COLOR_AUTH_ACCENT = '#D92200';
+export const COLOR_AUTH_INPUT_LINE = '#F88C5B';
+export const COLOR_BLACK = '#000000';
 
 export const COLOR_BORDER = '#E8CFC4';
 export const COLOR_BORDER_SOFT = '#EAD3C7';
@@ -35,6 +38,9 @@ const colors = {
   badgeDark: COLOR_BADGE_DARK,
   primaryOrange: COLOR_PRIMARY_ORANGE,
   orangeDark: COLOR_ORANGE_DARK,
+  authAccent: COLOR_AUTH_ACCENT,
+  authInputLine: COLOR_AUTH_INPUT_LINE,
+  black: COLOR_BLACK,
   border: COLOR_BORDER,
   borderSoft: COLOR_BORDER_SOFT,
   borderDisabled: COLOR_BORDER_DISABLED,
