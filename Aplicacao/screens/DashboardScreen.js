@@ -49,7 +49,7 @@ export default function DashboardScreen({ onNavigate }) {
           <Text style={styles.breadcrumbText}>Dashboard</Text>
         </View>
 
-        <Text style={styles.heroTitle}>Olá, Pedro Silva.</Text>
+        <Text style={styles.heroTitle}>Olá, Riley Eduardo.</Text>
         <Text style={styles.heroSubtitle}>
           Acompanhe os seus aluguéis e encontre a ferramenta para o próximo
           projeto.

@@ -117,7 +117,9 @@ export default function ConfiguracoesScreen({ onNavigate }) {
                 Perfil e contacto
               </Text>
             </View>
-            <ChevronDownIcon size={14} color={COLOR_TEXT_PRIMARY} />
+            <View style={activeSection === 'perfil' && styles.chevronOpen}>
+              <ChevronDownIcon size={14} color={COLOR_TEXT_PRIMARY} />
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -139,7 +141,9 @@ export default function ConfiguracoesScreen({ onNavigate }) {
                 Segurança
               </Text>
             </View>
-            <ChevronDownIcon size={14} color={COLOR_TEXT_PRIMARY} />
+            <View style={activeSection === 'seguranca' && styles.chevronOpen}>
+              <ChevronDownIcon size={14} color={COLOR_TEXT_PRIMARY} />
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -162,12 +166,14 @@ export default function ConfiguracoesScreen({ onNavigate }) {
                 Preferências
               </Text>
             </View>
-            <ChevronDownIcon size={14} color={COLOR_TEXT_PRIMARY} />
+            <View style={activeSection === 'preferencias' && styles.chevronOpen}>
+              <ChevronDownIcon size={14} color={COLOR_TEXT_PRIMARY} />
+            </View>
           </TouchableOpacity>
         </View>
 
         {/* Card 1: Perfil e contacto */}
-        <View style={styles.card}>
+        <View style={[styles.card, activeSection !== 'perfil' && styles.hidden]}>
           <Text style={styles.cardTitle}>Perfil e contacto</Text>
           <Text style={styles.cardSubtitle}>
             O nome está preenchido com os dados da conta. Complete os restantes
@@ -241,7 +247,8 @@ export default function ConfiguracoesScreen({ onNavigate }) {
         </View>
 
         {/* Card 2: Segurança */}
-        <View style={styles.card}>
+        <View style={[styles.card, activeSection !== 'seguranca' && styles.hidden]}>
+
           <Text style={styles.cardTitle}>Segurança</Text>
           <Text style={styles.cardSubtitle}>
             Altere a palavra-passe sem partilhar os seus dados de acesso.
@@ -305,7 +312,7 @@ export default function ConfiguracoesScreen({ onNavigate }) {
         </View>
 
         {/* Card 3: Preferências de notificações */}
-        <View style={styles.card}>
+        <View style={[styles.card, activeSection !== 'preferencias' && styles.hidden]}>
           <Text style={styles.cardTitle}>Preferências de notificações</Text>
           <Text style={styles.cardSubtitle}>
             Selecione as opções que pretende guardar. As preferências atuais não
@@ -789,4 +796,10 @@ const styles = StyleSheet.create({
   mt16: {
     marginTop: 16,
   },
+  hidden: {
+  display: 'none',
+},
+chevronOpen: {
+  transform: [{ rotate: '180deg' }],
+},
 });
