@@ -208,3 +208,24 @@ export const UserCircleDotIcon = ({ size = 16, color = COLOR_TEXT_PRIMARY, strok
     <Circle cx="10" cy="8" r="4.5" stroke={color} strokeWidth={strokeWidth} />
   </Svg>
 );
+
+export const UserOutlineIcon = ({ size = 20, color = COLOR_TEXT_PRIMARY, strokeWidth = 1.7 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="8" r="4" stroke={color} strokeWidth={strokeWidth} />
+    <Path d="M4.5 20c0-3.8 3.4-6.5 7.5-6.5s7.5 2.7 7.5 6.5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+  </Svg>
+);
+
+export const EyeIcon = ({ size = 20, color = COLOR_TEXT_PRIMARY, strokeWidth = 1.7 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    <Circle cx="12" cy="12" r="3" stroke={color} strokeWidth={strokeWidth} />
+  </Svg>
+);
+
+export const LongArrowRightIcon = ({ width = 26, height = 18, color = COLOR_TEXT_PRIMARY, strokeWidth = 2 }) => (
+  <Svg width={width} height={height} viewBox="0 0 28 18" fill="none">
+    <Line x1="2" y1="9" x2="25" y2="9" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    <Polyline points="18 2.5 25 9 18 15.5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);

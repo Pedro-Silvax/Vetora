@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vetora | Painel de Funcionários</title>
+
+    <!-- Google Fonts: Plus Jakarta Sans (moderna e arredondada) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js via CDN para o gráfico de movimento semanal -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Configuração personalizada do Tailwind com a paleta Vetora -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        vetora: {
+                            orange: '#E96D00',
+                            orangeHover: '#D15F00',
+                            charcoal: '#1C1C1C',
+                            charcoalLight: '#2A2A2A',
+                            cream: '#FFF1E3',
+                            bg: '#F8F7F5',
+                            alert: '#DC2626',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(28, 28, 28, 0.05)',
+                        'card-hover': '0 10px 25px -5px rgba(233, 109, 0, 0.12)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos base e barra de deslocação subtil */
+        body {
+            background-color: #F8F7F5;
+            color: #1C1C1C;
+            -webkit-font-smoothing: antialiased;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D6D3D1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #A8A29E;
+        }
+        /* Animação suave para toasts e modais */
+        @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-toast {
+            animation: fadeInSlide 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased overflow-x-hidden">
+
+    <!-- Overlay para menu mobile -->
+    <div id="mobileOverlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden transition-opacity" onclick="toggleSidebar()"></div>
+
+    <div class="flex min-h-screen">
+        <!-- ========================================== -->
+        <!-- 1. BARRA LATERAL (SIDEBAR) EM #1C1C1C      -->
+        <!-- ========================================== -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-vetora-charcoal text-white flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out shrink-0">
+            <div>
+                <!-- Logótipo Vetora -->
+                <div class="p-6 flex items-center justify-between border-b border-white/10">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-vetora-orange flex items-center justify-center shadow-lg shadow-vetora-orange/20">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-extrabold tracking-tight leading-none">
+                                Vet<span class="text-vetora-orange">ora</span>
+                            </h1>
+                            <p class="text-[11px] text-neutral-400 font-medium mt-1">Painel de Funcionários</p>
+                        </div>
+                    </div>
+                    <!-- Botão fechar em mobile -->
+                    <button onclick="toggleSidebar()" class="lg:hidden text-neutral-400 hover:text-white p-1">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Navegação Principal -->
+                <nav class="p-4 space-y-1.5" id="sidebarNav">
+                    <button onclick="navigateTo('dashboard')" data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-vetora-orange text-white shadow-md shadow-vetora-orange/20">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                        </svg>
+                        <span>Dashboard</span>
+                    </button>
+
+                    <button onclick="navigateTo('encomendas')" data-nav="encomendas" class="nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-neutral-300 hover:bg-white/10 hover:text-white transition-all">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                            <span>Encomendas</span>
+                        </div>
+                        <span id="sidebarBadgeEncomendas" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-white">0</span>
+                    </button>
+
+                    <button onclick="navigateTo('cacifos')" data-nav="cacifos" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-neutral-300 hover:bg-white/10 hover:text-white transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                        </svg>
+                        <span>Cacifos Inteligentes</span>
+                    </button>
+
+                    <button onclick="navigateTo('ferramentas')" data-nav="ferramentas" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-neutral-300 hover:bg-white/10 hover:text-white transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span>Ferramentas</span>
+                    </button>
+
+                    <button onclick="navigateTo('clientes')" data-nav="clientes" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-neutral-300 hover:bg-white/10 hover:text-white transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span>Clientes</span>
+                    </button>
+
+                    <button onclick="navigateTo('relatorios')" data-nav="relatorios" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-neutral-300 hover:bg-white/10 hover:text-white transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                        <span>Relatórios</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Cartão de Funcionário Autenticado -->
+            <div class="p-4 border-t border-white/10">
+                <div class="bg-vetora-charcoalLight rounded-2xl p-3.5 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-vetora-orange/20 border border-vetora-orange/40 text-vetora-orange font-bold flex items-center justify-center shrink-0">
+                        MR
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-white truncate">Miguel Rodrigues</p>
+                        <p class="text-xs text-neutral-400 truncate">Operador de Hub • Setúbal</p>
+                    </div>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" title="Turno Ativo"></span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ========================================== -->
+        <!-- ÁREA PRINCIPAL (HEADER + CONTEÚDO)         -->
+        <!-- ========================================== -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- 2. BARRA SUPERIOR (HEADER) -->
+            <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-neutral-200/80 px-4 sm:px-6 lg:px-8 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <!-- Esquerda: Menu Mobile + Título e Data -->
+                    <div class="flex items-center gap-3">
+                        <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-vetora-charcoal transition-colors" aria-label="Abrir menu">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </button>
+                        <div>
+                            <h2 id="pageTitle" class="text-xl sm:text-2xl font-extrabold text-vetora-charcoal tracking-tight">Dashboard Operacional</h2>
+                            <p id="currentDate" class="text-xs sm:text-sm text-neutral-500 font-medium capitalize"></p>
+                        </div>
+                    </div>
+
+                    <!-- Direita: Pesquisa, Atualizar e Notificações -->
+                    <div class="flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto justify-end">
+                        <!-- Pesquisa Rápida -->
+                        <div class="relative flex-1 sm:w-64 md:w-72">
+                            <svg class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                            <input
+                                type="text"
+                                id="searchInput"
+                                placeholder="Pesquisar ID, cliente ou ferramenta..."
+                                oninput="handleSearch(this.value)"
+                                class="w-full pl-10 pr-4 py-2.5 text-sm bg-vetora-bg border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-vetora-orange/30 focus:border-vetora-orange transition-all placeholder:text-neutral-400"
+                            >
+                        </div>
+
+                        <!-- Botão Atualizar Dados -->
+                        <button onclick="refreshData()" id="refreshBtn" title="Atualizar dados" class="p-2.5 rounded-xl bg-vetora-bg border border-neutral-200 hover:bg-vetora-cream hover:border-vetora-orange/40 text-vetora-charcoal transition-all shrink-0">
+                            <svg id="refreshIcon" class="w-5 h-5 transition-transform duration-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                        </button>
+
+                        <!-- Sino de Notificações (Alertas de Atrasadas) -->
+                        <div class="relative shrink-0">
+                            <button onclick="toggleNotifications()" class="relative p-2.5 rounded-xl bg-vetora-bg border border-neutral-200 hover:bg-vetora-cream hover:border-vetora-orange/40 text-vetora-charcoal transition-all" aria-label="Notificações">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                </svg>
+                                <span id="notifCount" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-vetora-alert text-white text-[11px] font-bold flex items-center justify-center shadow-sm">0</span>
+                            </button>
+
+                            <!-- Dropdown de Notificações -->
+                            <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-neutral-200 overflow-hidden z-50">
+                                <div class="p-3.5 bg-vetora-charcoal text-white flex items-center justify-between">
+                                    <span class="text-sm font-bold">Alertas Prioritários</span>
+                                    <span class="text-xs text-vetora-orange font-semibold">Encomendas Atrasadas</span>
+                                </div>
+                                <div id="notifList" class="max-h-64 overflow-y-auto divide-y divide-neutral-100">
+                                    <!-- Preenchido via JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- CONTEÚDO PRINCIPAL -->
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1600px] w-full mx-auto">
+
+                <!-- Aviso contextual quando o utilizador navega para secções secundárias -->
+                <div id="sectionBanner" class="hidden bg-vetora-cream border border-vetora-orange/25 rounded-2xl p-4 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-vetora-orange text-white flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p id="sectionBannerTitle" class="text-sm font-bold text-vetora-charcoal"></p>
+                            <p id="sectionBannerDesc" class="text-xs text-neutral-600"></p>
+                        </div>
+                    </div>
+                    <button onclick="navigateTo('dashboard')" class="text-xs font-bold text-vetora-orange hover:underline shrink-0">Voltar ao Dashboard</button>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- 3. CARTÕES KPI PRINCIPAIS (4 CARTÕES)      -->
+                <!-- ========================================== -->
+                <section id="kpiSection" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+                    <!-- KPI 1: Para Preparar -->
+                    <button onclick="filterByStatus('para_preparar')" id="kpi-para_preparar" class="kpi-card text-left bg-white p-5 rounded-2xl border-2 border-transparent shadow-soft hover:shadow-card-hover transition-all group">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-neutral-500">Para Preparar</p>
+                                <h3 id="count-para_preparar" class="text-3xl sm:text-4xl font-extrabold text-vetora-charcoal mt-1.5">0</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-vetora-cream text-vetora-orange flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center justify-between text-xs">
+                            <span class="font-semibold text-vetora-orange bg-vetora-cream px-2.5 py-1 rounded-lg">Colocar em cacifo</span>
+                            <span class="text-neutral-400 font-medium">Clique para filtrar</span>
+                        </div>
+                    </button>
+
+                    <!-- KPI 2: Para Receber -->
+                    <button onclick="filterByStatus('para_receber')" id="kpi-para_receber" class="kpi-card text-left bg-white p-5 rounded-2xl border-2 border-transparent shadow-soft hover:shadow-card-hover transition-all group">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-neutral-500">Para Receber</p>
+                                <h3 id="count-para_receber" class="text-3xl sm:text-4xl font-extrabold text-vetora-charcoal mt-1.5">0</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-neutral-100 text-vetora-charcoal flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-2m-4-1v8m0 0l3-3m-3 3L9 8m-5 5h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293h3.172a1 1 0 00.707-.293l2.414-2.414a1 1 0 01.707-.293H20" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center justify-between text-xs">
+                            <span class="font-semibold text-vetora-charcoal bg-neutral-100 px-2.5 py-1 rounded-lg">Devoluções pendentes</span>
+                            <span class="text-neutral-400 font-medium">Clique para filtrar</span>
+                        </div>
+                    </button>
+
+                    <!-- KPI 3: Por Levantar -->
+                    <button onclick="filterByStatus('por_levantar')" id="kpi-por_levantar" class="kpi-card text-left bg-white p-5 rounded-2xl border-2 border-transparent shadow-soft hover:shadow-card-hover transition-all group">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-neutral-500">Por Levantar</p>
+                                <h3 id="count-por_levantar" class="text-3xl sm:text-4xl font-extrabold text-vetora-charcoal mt-1.5">0</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center justify-between text-xs">
+                            <span class="font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg">Nos cacifos ativos</span>
+                            <span class="text-neutral-400 font-medium">Clique para filtrar</span>
+                        </div>
+                    </button>
+
+                    <!-- KPI 4: Atrasadas (Alerta Vermelho #DC2626) -->
+                    <button onclick="filterByStatus('atrasada')" id="kpi-atrasada" class="kpi-card text-left bg-white p-5 rounded-2xl border-2 border-red-100 shadow-soft hover:border-vetora-alert/50 transition-all group">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-vetora-alert">Atrasadas</p>
+                                <h3 id="count-atrasada" class="text-3xl sm:text-4xl font-extrabold text-vetora-alert mt-1.5">0</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-red-50 text-vetora-alert flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center justify-between text-xs">
+                            <span id="atrasadasMeta" class="font-semibold text-vetora-alert bg-red-50 px-2.5 py-1 rounded-lg">Ação prioritária</span>
+                            <span class="text-neutral-400 font-medium">Clique para filtrar</span>
+                        </div>
+                    </button>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 4. SECÇÃO INTERMÉDIA (GRÁFICO + CACIFOS)   -->
+                <!-- ========================================== -->
+                <section id="middleSection" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- Gráfico de Movimento Semanal (7 colunas) -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 shadow-soft border border-neutral-100 flex flex-col">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-vetora-charcoal">Movimento Semanal</h3>
+                                <p class="text-xs text-neutral-500">Comparação entre encomendas preparadas e recebidas (últimos 7 dias)</p>
+                            </div>
+                            <div class="flex items-center gap-4 text-xs font-semibold">
+                                <span class="flex items-center gap-1.5">
+                                    <span class="w-3 h-3 rounded-full bg-vetora-orange"></span> Preparadas
+                                </span>
+                                <span class="flex items-center gap-1.5">
+                                    <span class="w-3 h-3 rounded-full bg-vetora-charcoal"></span> Recebidas
+                                </span>
+                            </div>
+                        </div>
+                        <div class="relative flex-1 min-h-[240px] w-full">
+                            <canvas id="weeklyChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Estado dos Cacifos Inteligentes (5 colunas) -->
+                    <div id="lockersCard" class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 shadow-soft border border-neutral-100 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <div>
+                                    <h3 class="text-base sm:text-lg font-bold text-vetora-charcoal">Cacifos Inteligentes</h3>
+                                    <p class="text-xs text-neutral-500">Hub Setúbal Centro • Clique num cacifo</p>
+                                </div>
+                                <span id="lockerOccupancyBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-vetora-cream text-vetora-orange">0/16 ocupados</span>
+                            </div>
+
+                            <!-- Barra de Ocupação -->
+                            <div class="w-full h-2.5 bg-neutral-100 rounded-full overflow-hidden mb-4">
+                                <div id="lockerOccupancyBar" class="h-full bg-vetora-orange rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+
+                            <!-- Mini-grelha C-01 a C-16 -->
+                            <div id="lockersGrid" class="grid grid-cols-4 gap-2.5">
+                                <!-- Preenchido dinamicamente via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Legenda + Detalhe rápido do cacifo selecionado -->
+                        <div class="mt-4 pt-3.5 border-t border-neutral-100">
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-neutral-600 mb-2.5">
+                                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Livre</span>
+                                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-vetora-orange"></span> Por Levantar</span>
+                                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-vetora-alert"></span> Atrasado</span>
+                                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-neutral-400"></span> Manutenção</span>
+                            </div>
+                            <div id="lockerDetailBox" class="text-xs bg-vetora-bg rounded-xl p-3 text-neutral-600 border border-neutral-200/70">
+                                Selecione um cacifo acima para consultar o estado e o equipamento associado.
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 5. TABELA INTERATIVA "GESTÃO DE ENCOMENDAS"-->
+                <!-- ========================================== -->
+                <section id="ordersSection" class="bg-white rounded-2xl shadow-soft border border-neutral-100 overflow-hidden">
+                    <!-- Cabeçalho da Tabela + Botão Simular -->
+                    <div class="p-5 sm:p-6 border-b border-neutral-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-vetora-charcoal">Gestão de Encomendas</h3>
+                            <p class="text-xs text-neutral-500 mt-0.5">Acompanhe preparações, devoluções e levantamentos em tempo real</p>
+                        </div>
+                        <button onclick="simulateNewOrder()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-vetora-orange hover:bg-vetora-orangeHover text-white text-sm font-bold shadow-sm shadow-vetora-orange/25 transition-all active:scale-95">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                            <span>+ Nova Encomenda (Simular)</span>
+                        </button>
+                    </div>
+
+                    <!-- Separadores de Filtro Rápido -->
+                    <div class="px-5 sm:px-6 pt-3 pb-2 border-b border-neutral-100 flex items-center gap-2 overflow-x-auto" id="filterTabs">
+                        <button onclick="filterByStatus('todas')" data-tab="todas" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap bg-vetora-charcoal text-white">
+                            Todas <span class="ml-1 opacity-75" id="tab-count-todas">(0)</span>
+                        </button>
+                        <button onclick="filterByStatus('para_preparar')" data-tab="para_preparar" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-neutral-600 hover:bg-neutral-100">
+                            Para Preparar <span class="ml-1 opacity-75" id="tab-count-para_preparar">(0)</span>
+                        </button>
+                        <button onclick="filterByStatus('para_receber')" data-tab="para_receber" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-neutral-600 hover:bg-neutral-100">
+                            Para Receber <span class="ml-1 opacity-75" id="tab-count-para_receber">(0)</span>
+                        </button>
+                        <button onclick="filterByStatus('por_levantar')" data-tab="por_levantar" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-neutral-600 hover:bg-neutral-100">
+                            Por Levantar <span class="ml-1 opacity-75" id="tab-count-por_levantar">(0)</span>
+                        </button>
+                        <button onclick="filterByStatus('atrasada')" data-tab="atrasada" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-vetora-alert hover:bg-red-50">
+                            Atrasadas <span class="ml-1 opacity-75" id="tab-count-atrasada">(0)</span>
+                        </button>
+                    </div>
+
+                    <!-- Tabela Responsiva -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-vetora-bg/80 text-[11px] uppercase tracking-wider text-neutral-500 font-bold border-b border-neutral-100">
+                                    <th class="py-3.5 px-5">ID</th>
+                                    <th class="py-3.5 px-4">Cliente</th>
+                                    <th class="py-3.5 px-4">Equipamento / Ferramenta</th>
+                                    <th class="py-3.5 px-4">Cacifo</th>
+                                    <th class="py-3.5 px-4">Prazo / Data</th>
+                                    <th class="py-3.5 px-4">Estado</th>
+                                    <th class="py-3.5 px-5 text-right">Ação Rápida</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody" class="divide-y divide-neutral-100 text-sm">
+                                <!-- Linhas preenchidas dinamicamente via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Estado vazio -->
+                    <div id="emptyState" class="hidden py-12 px-4 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-neutral-100 text-neutral-400 flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                            </svg>
+                        </div>
+                        <p class="text-sm font-bold text-vetora-charcoal">Nenhuma encomenda encontrada</p>
+                        <p class="text-xs text-neutral-500 mt-1">Tente ajustar os filtros ou a pesquisa rápida.</p>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL DE DETALHES (ENCOMENDAS ATRASADAS)   -->
+    <!-- ========================================== -->
+    <div id="orderModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-neutral-100 overflow-hidden animate-toast">
+            <div class="p-5 bg-red-50 border-b border-red-100 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-vetora-alert text-white flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h4 class="text-base font-extrabold text-vetora-alert">Encomenda Atrasada</h4>
+                        <p id="modalOrderId" class="text-xs font-bold text-neutral-600">#VT-0000</p>
+                    </div>
+                </div>
+                <button onclick="closeModal()" class="p-1.5 rounded-lg text-neutral-500 hover:bg-red-100 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 text-sm">
+                <div class="bg-vetora-bg rounded-xl p-3.5 space-y-1.5">
+                    <p class="text-xs font-bold uppercase text-neutral-400">Equipamento & Cacifo</p>
+                    <p id="modalTool" class="font-bold text-vetora-charcoal"></p>
+                    <p id="modalLockerDeadline" class="text-xs text-vetora-alert font-semibold"></p>
+                </div>
+
+                <div class="space-y-2">
+                    <p class="text-xs font-bold uppercase text-neutral-400">Contactos do Cliente</p>
+                    <div class="flex items-center justify-between p-3 rounded-xl border border-neutral-200">
+                        <div>
+                            <p id="modalClientName" class="font-bold text-vetora-charcoal"></p>
+                            <p id="modalClientPhone" class="text-xs text-neutral-500"></p>
+                            <p id="modalClientEmail" class="text-xs text-neutral-500"></p>
+                        </div>
+                        <button onclick="notifyFromModal()" class="px-3 py-2 rounded-xl bg-vetora-cream text-vetora-orange text-xs font-bold hover:bg-vetora-orange hover:text-white transition-colors">
+                            Enviar SMS
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 bg-neutral-50 border-t border-neutral-100 flex items-center justify-end gap-2.5">
+                <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-neutral-600 hover:bg-neutral-200 transition-colors">
+                    Fechar
+                </button>
+                <button id="modalResolveBtn" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-vetora-charcoal hover:bg-black text-white transition-colors">
+                    Marcar como Resolvida / Recebida
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- CONTENTOR DE TOASTS (NOTIFICAÇÕES VISUAIS) -->
+    <!-- ========================================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ========================================== -->
+    <!-- LÓGICA DA APLICAÇÃO (JAVASCRIPT)           -->
+    <!-- ========================================== -->
+    <script>
+        /**
+         * =====================================================================
+         * CAMADA DE DADOS E CONFIGURAÇÃO (PRONTA PARA INTEGRAÇÃO REST API)
+         * =====================================================================
+         * Para ligar a um backend Node.js/Express + MySQL, substitua os dados
+         * iniciais abaixo por chamadas `fetch('/api/encomendas')` e
+         * `fetch('/api/cacifos')` dentro da função `initApp()`.
+         */
+
+        // Estado global da aplicação
+        const appState = {
+            activeFilter: 'todas',
+            searchQuery: '',
+            selectedOrderId: null,
+            weeklyStats: {
+                labels: ['Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom', 'Hoje'],
+                preparadas: [11, 14, 9, 18, 22, 12, 8],
+                recebidas: [9, 12, 11, 15, 19, 14, 6]
+            },
+            // Lista inicial de encomendas (mock realista em Português Europeu)
+            orders: [
+                {
+                    id: 'VT-1042',
+                    cliente: 'Ana Sofia Martins',
+                    telefone: '+351 914 228 310',
+                    email: 'ana.martins@email.pt',
+                    ferramenta: 'Berbequim Bosch 18V Brushless',
+                    cacifo: 'Por atribuir',
+                    prazo: 'Hoje, 15:00',
+                    estado: 'para_preparar'
+                },
+                {
+                    id: 'VT-1043',
+                    cliente: 'Tiago Ferreira',
+                    telefone: '+351 932 881 402',
+                    email: 'tiago.ferreira@email.pt',
+                    ferramenta: 'Lixadora Orbital DeWalt 280W',
+                    cacifo: 'Por atribuir',
+                    prazo: 'Hoje, 16:30',
+                    estado: 'para_preparar'
+                },
+                {
+                    id: 'VT-1044',
+                    cliente: 'Inês Carvalho',
+                    telefone: '+351 965 119 840',
+                    email: 'ines.carvalho@email.pt',
+                    ferramenta: 'Nivelador Laser Bosch GLL 3-80',
+                    cacifo: 'Por atribuir',
+                    prazo: 'Hoje, 18:00',
+                    estado: 'para_preparar'
+                },
+                {
+                    id: 'VT-1038',
+                    cliente: 'Rui Pedro Almeida',
+                    telefone: '+351 918 550 219',
+                    email: 'rui.almeida@email.pt',
+                    ferramenta: 'Aparafusadora Makita 18V LXT',
+                    cacifo: 'C-04',
+                    prazo: 'Devolução Hoje, 13:30',
+                    estado: 'para_receber'
+                },
+                {
+                    id: 'VT-1039',
+                    cliente: 'Beatriz Gonçalves',
+                    telefone: '+351 927 304 991',
+                    email: 'beatriz.g@email.pt',
+                    ferramenta: 'Serra Tico-Tico Einhell 800W',
+                    cacifo: 'C-07',
+                    prazo: 'Devolução Hoje, 14:15',
+                    estado: 'para_receber'
+                },
+                {
+                    id: 'VT-1035',
+                    cliente: 'João Mendes',
+                    telefone: '+351 912 449 773',
+                    email: 'joao.mendes@email.pt',
+                    ferramenta: 'Martelo Perfurador SDS-Plus',
+                    cacifo: 'C-02',
+                    prazo: 'Levantar até 19:00',
+                    estado: 'por_levantar'
+                },
+                {
+                    id: 'VT-1036',
+                    cliente: 'Mariana Costa',
+                    telefone: '+351 961 773 204',
+                    email: 'mariana.costa@email.pt',
+                    ferramenta: 'Lavadora Alta Pressão Kärcher K4',
+                    cacifo: 'C-05',
+                    prazo: 'Levantar até 20:00',
+                    estado: 'por_levantar'
+                },
+                {
+                    id: 'VT-1037',
+                    cliente: 'Diogo Baptista',
+                    telefone: '+351 936 019 558',
+                    email: 'diogo.baptista@email.pt',
+                    ferramenta: 'Multiferramenta Oscilante Makita',
+                    cacifo: 'C-10',
+                    prazo: 'Levantar até Amanhã, 10:00',
+                    estado: 'por_levantar'
+                },
+                {
+                    id: 'VT-1029',
+                    cliente: 'Carlos Nogueira',
+                    telefone: '+351 919 662 108',
+                    email: 'carlos.nogueira@email.pt',
+                    ferramenta: 'Serra Circular Bosch GKS 190',
+                    cacifo: 'C-09',
+                    prazo: 'Expirou há 5 horas',
+                    estado: 'atrasada'
+                },
+                {
+                    id: 'VT-1031',
+                    cliente: 'Sofia Ribeiro',
+                    telefone: '+351 968 230 441',
+                    email: 'sofia.ribeiro@email.pt',
+                    ferramenta: 'Pistola de Pintura Wagner W590',
+                    cacifo: 'C-14',
+                    prazo: 'Expirou ontem às 21:00',
+                    estado: 'atrasada'
+                }
+            ],
+            // Estado dos 16 Cacifos Inteligentes (C-01 a C-16)
+            lockers: [
+                { id: 'C-01', status: 'livre', info: 'Disponível para nova encomenda' },
+                { id: 'C-02', status: 'por_levantar', info: '#VT-1035 • João Mendes (Martelo Perfurador)' },
+                { id: 'C-03', status: 'livre', info: 'Disponível para nova encomenda' },
+                { id: 'C-04', status: 'por_levantar', info: '#VT-1038 • Devolução a rececionar (Makita 18V)' },
+                { id: 'C-05', status: 'por_levantar', info: '#VT-1036 • Mariana Costa (Kärcher K4)' },
+                { id: 'C-06', status: 'manutencao', info: 'Sensor de porta em verificação técnica' },
+                { id: 'C-07', status: 'por_levantar', info: '#VT-1039 • Devolução a rececionar (Serra Tico-Tico)' },
+                { id: 'C-08', status: 'livre', info: 'Disponível para nova encomenda' },
+                { id: 'C-09', status: 'atrasado', info: '#VT-1029 • Carlos Nogueira (Atraso 5h)' },
+                { id: 'C-10', status: 'por_levantar', info: '#VT-1037 • Diogo Baptista (Multiferramenta)' },
+                { id: 'C-11', status: 'livre', info: 'Disponível para nova encomenda' },
+                { id: 'C-12', status: 'livre', info: 'Disponível para nova encomenda' },
+                { id: 'C-13', status: 'livre', info: 'Disponível para nova encomenda' },
+                { id: 'C-14', status: 'atrasado', info: '#VT-1031 • Sofia Ribeiro (Atraso >24h)' },
+                { id: 'C-15', status: 'livre', info: 'Disponível para nova encomenda' },
+                { id: 'C-16', status: 'livre', info: 'Disponível para nova encomenda' }
+            ]
+        };
+
+        let weeklyChartInstance = null;
+        let nextOrderNumber = 1045;
+
+        // =====================================================================
+        // INICIALIZAÇÃO DA APLICAÇÃO
+        // =====================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCurrentDate();
+            initChart();
+            renderAll();
+
+            // Fechar dropdown de notificações ao clicar fora
+            document.addEventListener('click', (e) => {
+                const dropdown = document.getElementById('notifDropdown');
+                if (!dropdown.classList.contains('hidden') && !e.target.closest('#notifDropdown') && !e.target.closest('[aria-label="Notificações"]')) {
+                    dropdown.classList.add('hidden');
+                }
+            });
+        });
+
+        function renderCurrentDate() {
+            const now = new Date();
+            const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('pt-PT', options);
+        }
+
+        // Atualiza toda a interface de forma sincronizada
+        function renderAll() {
+            updateKPIsAndTabs();
+            renderLockers();
+            renderOrdersTable();
+            renderNotifications();
+            updateChartData();
+        }
+
+        // =====================================================================
+        // 1. KPIs E SEPARADORES
+        // =====================================================================
+        function updateKPIsAndTabs() {
+            const counts = {
+                todas: appState.orders.length,
+                para_preparar: appState.orders.filter(o => o.estado === 'para_preparar').length,
+                para_receber: appState.orders.filter(o => o.estado === 'para_receber').length,
+                por_levantar: appState.orders.filter(o => o.estado === 'por_levantar').length,
+                atrasada: appState.orders.filter(o => o.estado === 'atrasada').length
+            };
+
+            // Atualizar números dos cartões KPI
+            document.getElementById('count-para_preparar').textContent = counts.para_preparar;
+            document.getElementById('count-para_receber').textContent = counts.para_receber;
+            document.getElementById('count-por_levantar').textContent = counts.por_levantar;
+            document.getElementById('count-atrasada').textContent = counts.atrasada;
+
+            // Atualizar badge da sidebar e notificações
+            document.getElementById('sidebarBadgeEncomendas').textContent = counts.todas;
+            const notifBadge = document.getElementById('notifCount');
+            notifBadge.textContent = counts.atrasada;
+            notifBadge.classList.toggle('hidden', counts.atrasada === 0);
+
+            // Atualizar contadores nos separadores
+            Object.keys(counts).forEach(key => {
+                const el = document.getElementById(`tab-count-${key}`);
+                if (el) el.textContent = `(${counts[key]})`;
+            });
+
+            // Destacar cartão KPI ativo
+            document.querySelectorAll('.kpi-card').forEach(card => {
+                card.classList.remove('ring-2', 'ring-vetora-orange', 'ring-vetora-alert');
+            });
+            if (appState.activeFilter !== 'todas') {
+                const activeCard = document.getElementById(`kpi-${appState.activeFilter}`);
+                if (activeCard) {
+                    activeCard.classList.add('ring-2', appState.activeFilter === 'atrasada' ? 'ring-vetora-alert' : 'ring-vetora-orange');
+                }
+            }
+
+            // Destacar separador ativo
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const tab = btn.getAttribute('data-tab');
+                const isActive = tab === appState.activeFilter;
+                btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm transition-all whitespace-nowrap ' + (
+                    isActive
+                        ? (tab === 'atrasada' ? 'bg-vetora-alert text-white font-bold' : 'bg-vetora-charcoal text-white font-bold')
+                        : (tab === 'atrasada' ? 'text-vetora-alert hover:bg-red-50 font-semibold' : 'text-neutral-600 hover:bg-neutral-100 font-semibold')
+                );
+            });
+        }
+
+        function filterByStatus(status) {
+            appState.activeFilter = status;
+            updateKPIsAndTabs();
+            renderOrdersTable();
+        }
+
+        function handleSearch(query) {
+            appState.searchQuery = query.trim().toLowerCase();
+            renderOrdersTable();
+        }
+
+        // =====================================================================
+        // 2. GRÁFICO DE MOVIMENTO SEMANAL (CHART.JS)
+        // =====================================================================
+        function initChart() {
+            const ctx = document.getElementById('weeklyChart').getContext('2d');
+            weeklyChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: appState.weeklyStats.labels,
+                    datasets: [
+                        {
+                            label: 'Preparadas',
+                            data: appState.weeklyStats.preparadas,
+                            backgroundColor: '#E96D00',
+                            borderRadius: 6,
+                            barPercentage: 0.65,
+                            categoryPercentage: 0.7
+                        },
+                        {
+                            label: 'Recebidas',
+                            data: appState.weeklyStats.recebidas,
+                            backgroundColor: '#1C1C1C',
+                            borderRadius: 6,
+                            barPercentage: 0.65,
+                            categoryPercentage: 0.7
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1C1C1C',
+                            padding: 10,
+                            cornerRadius: 10,
+                            titleFont: { family: 'Plus Jakarta Sans', size: 12 },
+                            bodyFont: { family: 'Plus Jakarta Sans', size: 12 }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' }, color: '#737373' }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#F5F5F4' },
+                            ticks: { stepSize: 5, font: { family: 'Plus Jakarta Sans', size: 11 }, color: '#A3A3A3' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChartData() {
+            if (!weeklyChartInstance) return;
+            weeklyChartInstance.data.datasets[0].data = appState.weeklyStats.preparadas;
+            weeklyChartInstance.data.datasets[1].data = appState.weeklyStats.recebidas;
+            weeklyChartInstance.update();
+        }
+
+        // =====================================================================
+        // 3. MAPA DE CACIFOS INTELIGENTES
+        // =====================================================================
+        function renderLockers() {
+            const grid = document.getElementById('lockersGrid');
+            grid.innerHTML = '';
+
+            const occupiedCount = appState.lockers.filter(l => l.status !== 'livre').length;
+            const total = appState.lockers.length;
+            const percent = Math.round((occupiedCount / total) * 100);
+
+            document.getElementById('lockerOccupancyBadge').textContent = `${occupiedCount}/${total} ocupados`;
+            document.getElementById('lockerOccupancyBar').style.width = `${percent}%`;
+
+            const styleMap = {
+                livre: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100',
+                por_levantar: 'bg-vetora-cream text-vetora-orange border-vetora-orange/30 hover:bg-vetora-orange hover:text-white',
+                atrasado: 'bg-red-50 text-vetora-alert border-red-200 hover:bg-vetora-alert hover:text-white',
+                manutencao: 'bg-neutral-100 text-neutral-500 border-neutral-200 hover:bg-neutral-200'
+            };
+
+            appState.lockers.forEach(locker => {
+                const btn = document.createElement('button');
+                btn.className = `py-2.5 px-2 rounded-xl border text-xs font-extrabold transition-all flex flex-col items-center justify-center gap-0.5 ${styleMap[locker.status]}`;
+                btn.innerHTML = `<span>${locker.id}</span>`;
+                btn.onclick = () => showLockerDetail(locker);
+                grid.appendChild(btn);
+            });
+        }
+
+        function showLockerDetail(locker) {
+            const labels = {
+                livre: 'Livre',
+                por_levantar: 'Ocupado / Por Levantar',
+                atrasado: 'Atrasado (Ação Necessária)',
+                manutencao: 'Em Manutenção'
+            };
+            const box = document.getElementById('lockerDetailBox');
+            box.innerHTML = `
+                <div class="flex items-center justify-between mb-1">
+                    <span class="font-extrabold text-vetora-charcoal">Cacifo ${locker.id}</span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-neutral-200">${labels[locker.status]}</span>
+                </div>
+                <p class="text-neutral-600">${locker.info}</p>
+            `;
+        }
+
+        // =====================================================================
+        // 4. TABELA DE GESTÃO DE ENCOMENDAS E AÇÕES
+        // =====================================================================
+        function renderOrdersTable() {
+            const tbody = document.getElementById('ordersTableBody');
+            const emptyState = document.getElementById('emptyState');
+
+            const filtered = appState.orders.filter(order => {
+                const matchesTab = appState.activeFilter === 'todas' || order.estado === appState.activeFilter;
+                const q = appState.searchQuery;
+                const matchesSearch = !q ||
+                    order.id.toLowerCase().includes(q) ||
+                    order.cliente.toLowerCase().includes(q) ||
+                    order.ferramenta.toLowerCase().includes(q) ||
+                    order.cacifo.toLowerCase().includes(q);
+                return matchesTab && matchesSearch;
+            });
+
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(order => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-vetora-bg/60 transition-colors';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-5 font-extrabold text-vetora-charcoal whitespace-nowrap">#${order.id}</td>
+                    <td class="py-3.5 px-4">
+                        <p class="font-bold text-vetora-charcoal">${order.cliente}</p>
+                        <p class="text-xs text-neutral-400">${order.telefone}</p>
+                    </td>
+                    <td class="py-3.5 px-4 font-medium text-neutral-700">${order.ferramenta}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${order.cacifo === 'Por atribuir' ? 'bg-neutral-100 text-neutral-500' : 'bg-vetora-cream text-vetora-orange'}">
+                            ${order.cacifo}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs font-semibold ${order.estado === 'atrasada' ? 'text-vetora-alert' : 'text-neutral-600'} whitespace-nowrap">
+                        ${order.prazo}
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">${getStatusBadge(order.estado)}</td>
+                    <td class="py-3.5 px-5 text-right whitespace-nowrap">${getActionButton(order)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function getStatusBadge(estado) {
+            const badges = {
+                para_preparar: '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-vetora-cream text-vetora-orange"><span class="w-1.5 h-1.5 rounded-full bg-vetora-orange"></span>Para Preparar</span>',
+                para_receber: '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-neutral-100 text-vetora-charcoal"><span class="w-1.5 h-1.5 rounded-full bg-vetora-charcoal"></span>Para Receber</span>',
+                por_levantar: '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Por Levantar</span>',
+                atrasada: '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 text-vetora-alert"><span class="w-1.5 h-1.5 rounded-full bg-vetora-alert animate-pulse"></span>Atrasada</span>'
+            };
+            return badges[estado] || '';
+        }
+
+        function getActionButton(order) {
+            if (order.estado === 'para_preparar') {
+                return `<button onclick="placeInLocker('${order.id}')" class="px-3.5 py-2 rounded-xl bg-vetora-orange hover:bg-vetora-orangeHover text-white text-xs font-bold transition-all shadow-xs">Colocar no Cacifo</button>`;
+            }
+            if (order.estado === 'para_receber') {
+                return `<button onclick="confirmReception('${order.id}')" class="px-3.5 py-2 rounded-xl bg-vetora-charcoal hover:bg-black text-white text-xs font-bold transition-all">Confirmar Receção</button>`;
+            }
+            if (order.estado === 'por_levantar') {
+                return `<button onclick="notifyClient('${order.id}')" class="px-3.5 py-2 rounded-xl bg-vetora-cream hover:bg-vetora-orange hover:text-white text-vetora-orange text-xs font-bold transition-all">Notificar Cliente</button>`;
+            }
+            if (order.estado === 'atrasada') {
+                return `<button onclick="openLateModal('${order.id}')" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-vetora-alert hover:text-white text-vetora-alert border border-red-200 text-xs font-bold transition-all">Ver Detalhes / Contactar</button>`;
+            }
+            return '';
+        }
+
+        // Ação: Colocar no Cacifo (Para Preparar -> Por Levantar)
+        function placeInLocker(orderId) {
+            const order = appState.orders.find(o => o.id === orderId);
+            if (!order) return;
+
+            const freeLocker = appState.lockers.find(l => l.status === 'livre');
+            if (!freeLocker) {
+                showToast('Sem cacifos livres disponíveis de momento.', 'error');
+                return;
+            }
+
+            freeLocker.status = 'por_levantar';
+            freeLocker.info = `#${order.id} • ${order.cliente} (${order.ferramenta})`;
+
+            order.cacifo = freeLocker.id;
+            order.estado = 'por_levantar';
+            order.prazo = 'Levantar até 21:00';
+
+            // Incrementar estatística de hoje no gráfico
+            appState.weeklyStats.preparadas[6] += 1;
+
+            renderAll();
+            showToast(`Encomenda #${order.id} colocada no cacifo ${freeLocker.id}. Cliente notificado!`, 'success');
+        }
+
+        // Ação: Confirmar Receção (Para Receber -> Concluída/Arquivada)
+        function confirmReception(orderId) {
+            const idx = appState.orders.findIndex(o => o.id === orderId);
+            if (idx === -1) return;
+
+            const order = appState.orders[idx];
+            releaseLocker(order.cacifo);
+            appState.orders.splice(idx, 1);
+
+            // Incrementar estatística de recebidas hoje no gráfico
+            appState.weeklyStats.recebidas[6] += 1;
+
+            renderAll();
+            showToast(`Receção da encomenda #${order.id} confirmada e arquivada.`, 'success');
+        }
+
+        // Ação: Notificar Cliente (Por Levantar)
+        function notifyClient(orderId) {
+            const order = appState.orders.find(o => o.id === orderId);
+            if (!order) return;
+            showToast(`Lembrete enviado por SMS e email para ${order.cliente} (Cacifo ${order.cacifo}).`, 'info');
+        }
+
+        // Liberta o cacifo associado
+        function releaseLocker(lockerId) {
+            const locker = appState.lockers.find(l => l.id === lockerId);
+            if (locker) {
+                locker.status = 'livre';
+                locker.info = 'Disponível para nova encomenda';
+            }
+        }
+
+        // =====================================================================
+        // 5. MODAL DE DETALHES (ATRASADAS) E NOTIFICAÇÕES
+        // =====================================================================
+        function openLateModal(orderId) {
+            const order = appState.orders.find(o => o.id === orderId);
+            if (!order) return;
+
+            appState.selectedOrderId = orderId;
+            document.getElementById('modalOrderId').textContent = `#${order.id}`;
+            document.getElementById('modalTool').textContent = order.ferramenta;
+            document.getElementById('modalLockerDeadline').textContent = `Cacifo ${order.cacifo} • ${order.prazo}`;
+            document.getElementById('modalClientName').textContent = order.cliente;
+            document.getElementById('modalClientPhone').textContent = order.telefone;
+            document.getElementById('modalClientEmail').textContent = order.email;
+
+            document.getElementById('modalResolveBtn').onclick = () => resolveLateOrder(orderId);
+
+            const modal = document.getElementById('orderModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('orderModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            appState.selectedOrderId = null;
+        }
+
+        function notifyFromModal() {
+            const order = appState.orders.find(o => o.id === appState.selectedOrderId);
+            if (order) {
+                showToast(`SMS de alerta urgente enviado para ${order.cliente}.`, 'info');
+            }
+        }
+
+        function resolveLateOrder(orderId) {
+            const idx = appState.orders.findIndex(o => o.id === orderId);
+            if (idx === -1) return;
+
+            const order = appState.orders[idx];
+            releaseLocker(order.cacifo);
+            appState.orders.splice(idx, 1);
+            appState.weeklyStats.recebidas[6] += 1;
+
+            closeModal();
+            renderAll();
+            showToast(`Encomenda atrasada #${order.id} marcada como resolvida e cacifo ${order.cacifo} libertado.`, 'success');
+        }
+
+        function renderNotifications() {
+            const list = document.getElementById('notifList');
+            const lateOrders = appState.orders.filter(o => o.estado === 'atrasada');
+
+            if (lateOrders.length === 0) {
+                list.innerHTML = '<div class="p-4 text-xs text-neutral-500 text-center">Sem encomendas atrasadas no momento.</div>';
+                return;
+            }
+
+            list.innerHTML = lateOrders.map(o => `
+                <button onclick="toggleNotifications(); openLateModal('${o.id}')" class="w-full text-left p-3.5 hover:bg-red-50/60 transition-colors flex items-start gap-3">
+                    <span class="w-2 h-2 rounded-full bg-vetora-alert mt-1.5 shrink-0"></span>
+                    <div>
+                        <p class="text-xs font-bold text-vetora-charcoal">#${o.id} • ${o.cliente}</p>
+                        <p class="text-[11px] text-neutral-500">${o.ferramenta} (${o.cacifo})</p>
+                        <p class="text-[11px] font-semibold text-vetora-alert mt-0.5">${o.prazo}</p>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        function toggleNotifications() {
+            document.getElementById('notifDropdown').classList.toggle('hidden');
+        }
+
+        // =====================================================================
+        // 6. SIMULAÇÃO, REFRESH E NAVEGAÇÃO
+        // =====================================================================
+        function simulateNewOrder() {
+            const mockClientes = ['Pedro Silva', 'Catarina Lopes', 'Nuno Teixeira', 'Helena Sousa', 'Vasco Moreira'];
+            const mockTools = [
+                'Berbequim Sem Fios Makita 18V',
+                'Rebarbadora Bosch 125mm',
+                'Soprador Térmico Stanley 2000W',
+                'Medidor Laser Bosch GLM 50',
+                'Aparafusadora de Impacto DeWalt'
+            ];
+
+            const cliente = mockClientes[Math.floor(Math.random() * mockClientes.length)];
+            const ferramenta = mockTools[Math.floor(Math.random() * mockTools.length)];
+            const newId = `VT-${nextOrderNumber++}`;
+
+            appState.orders.unshift({
+                id: newId,
+                cliente,
+                telefone: '+351 91' + Math.floor(1000000 + Math.random() * 9000000),
+                email: cliente.toLowerCase().replace(' ', '.') + '@email.pt',
+                ferramenta,
+                cacifo: 'Por atribuir',
+                prazo: 'Hoje, 19:30',
+                estado: 'para_preparar'
+            });
+
+            renderAll();
+            showToast(`Nova encomenda #${newId} recebida para preparar!`, 'success');
+        }
+
+        function refreshData() {
+            const icon = document.getElementById('refreshIcon');
+            icon.classList.add('rotate-180');
+            setTimeout(() => {
+                icon.classList.remove('rotate-180');
+                renderAll();
+                showToast('Dados sincronizados com o servidor Vetora.', 'info');
+            }, 450);
+        }
+
+        function navigateTo(section) {
+            // Atualizar estado ativo na sidebar
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                const isTarget = btn.getAttribute('data-nav') === section;
+                btn.className = 'nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm transition-all ' + (
+                    isTarget
+                        ? 'font-semibold bg-vetora-orange text-white shadow-md shadow-vetora-orange/20'
+                        : 'font-medium text-neutral-300 hover:bg-white/10 hover:text-white'
+                );
+            });
+
+            const titles = {
+                dashboard: 'Dashboard Operacional',
+                encomendas: 'Gestão de Encomendas',
+                cacifos: 'Cacifos Inteligentes',
+                ferramentas: 'Inventário de Ferramentas',
+                clientes: 'Diretório de Clientes',
+                relatorios: 'Relatórios & Métricas'
+            };
+            document.getElementById('pageTitle').textContent = titles[section] || 'Dashboard Operacional';
+
+            // Mostrar banner contextual em secções secundárias ou fazer scroll suave
+            const banner = document.getElementById('sectionBanner');
+            if (section === 'dashboard') {
+                banner.classList.add('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (section === 'encomendas') {
+                banner.classList.add('hidden');
+                document.getElementById('ordersSection').scrollIntoView({ behavior: 'smooth' });
+            } else if (section === 'cacifos') {
+                banner.classList.add('hidden');
+                document.getElementById('lockersCard').scrollIntoView({ behavior: 'smooth' });
+            } else {
+                banner.classList.remove('hidden');
+                document.getElementById('sectionBannerTitle').textContent = `Vista de ${titles[section]}`;
+                document.getElementById('sectionBannerDesc').textContent = 'Resumo operacional ativo abaixo. Esta secção liga-se diretamente aos endpoints REST dedicados da plataforma Vetora.';
+            }
+
+            // Fechar sidebar em mobile após clicar
+            if (window.innerWidth < 1024) {
+                toggleSidebar();
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobileOverlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        // Sistema de Toasts (substitui alert/confirm)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-vetora-charcoal text-white border-l-4 border-vetora-orange',
+                error: 'bg-vetora-alert text-white',
+                info: 'bg-white text-vetora-charcoal border border-neutral-200 border-l-4 border-l-vetora-orange'
+            };
+
+            toast.className = `pointer-events-auto p-3.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 animate-toast ${colors[type]}`;
+            toast.innerHTML = `<span>${message}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>

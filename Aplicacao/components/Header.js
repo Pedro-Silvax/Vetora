@@ -29,6 +29,8 @@ export const NAV_ITEMS = [
   { key: 'Historico', label: 'Histórico', headerTitle: 'Histórico' },
   { key: 'Configuracoes', label: 'Configurações', headerTitle: 'Configurações' },
   { key: 'ContactarNos', label: 'Contactar-nos', headerTitle: 'Contactar-nos' },
+  { key: 'Login', label: 'Iniciar sessão', headerTitle: 'Iniciar sessão' },
+  { key: 'CriarConta', label: 'Criar conta', headerTitle: 'Criar conta' },
 ];
 
 export default function Header({ currentScreen, onNavigate }) {
