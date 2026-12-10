@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  Image,
   TextInput,
   TouchableOpacity,
   ScrollView,
@@ -20,14 +19,13 @@ import {
   COLOR_TEXT_SECONDARY,
   COLOR_BLACK,
 } from '../styles/color';
+import AuthHero from '../components/AuthHero';
 import {
   UserOutlineIcon,
   EyeIcon,
   EyeOffIcon,
   LongArrowRightIcon,
 } from '../components/Icons';
-
-const authHeroImg = require('../assets/auth-hero.png');
 
 export default function LoginScreen({ onNavigate }) {
   const [email, setEmail] = useState('');
@@ -45,12 +43,8 @@ export default function LoginScreen({ onNavigate }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Top Hero Photo with Orange Curved Bottom */}
-        <Image
-          source={authHeroImg}
-          style={styles.heroImage}
-          resizeMode="cover"
-        />
+        {/* Top Hero Photo with 4px Orange Curved Bottom Border */}
+        <AuthHero />
 
         {/* Title */}
         <Text style={styles.title}>Iniciar sessão</Text>
@@ -147,10 +141,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     backgroundColor: COLOR_BG_MAIN,
     paddingBottom: 48,
-  },
-  heroImage: {
-    width: '100%',
-    aspectRatio: 440 / 316,
   },
   title: {
     textAlign: 'center',
