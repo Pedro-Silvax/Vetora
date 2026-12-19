@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { apiRequest } from '../services/api';
 import {
   View,
   Text,
@@ -27,11 +28,29 @@ import {
   LongArrowRightIcon,
 } from '../components/Icons';
 
-export default function CriarContaScreen({ onNavigate }) {
+export default function CriarContaScreen({ onNavigate, onLogin }) {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+    const [erro, setErro] = useState('');
+  const [aEnviar, setAEnviar] = useState(false);
+
+  const handleCriarConta = async () => {
+    setErro('');
+    setAEnviar(true);
+    try {
+      const dados = await apiRequest('/auth/registar', {
+        method: 'POST',
+        body: { nome, email, password },
+      });
+      onLogin(dados);
+    } catch (e) {
+      setErro(e.message);
+    } finally {
+      setAEnviar(false);
+    }
+  };
 
   return (
     <KeyboardAvoidingView
@@ -130,9 +149,11 @@ export default function CriarContaScreen({ onNavigate }) {
           </View>
 
           {/* Submit Button */}
+          {erro && <Text style={styles.erroText}>{erro}</Text>}
           <TouchableOpacity
             activeOpacity={0.85}
-            onPress={() => onNavigate && onNavigate('Dashboard')}
+            onPress={handleCriarConta}
+            disabled={aEnviar}
             style={styles.submitButton}
           >
             <Text style={styles.submitButtonText}>Entrar</Text>
@@ -144,6 +165,7 @@ export default function CriarContaScreen({ onNavigate }) {
                 strokeWidth={2}
               />
             </View>
+            
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -239,5 +261,10 @@ const styles = StyleSheet.create({
   submitArrowWrap: {
     marginLeft: 18,
     marginTop: 1,
+  },
+    erroText: {
+    color: COLOR_AUTH_ACCENT,
+    fontSize: 14,
+    marginTop: 24,
   },
 });

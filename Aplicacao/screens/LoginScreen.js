@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { apiRequest } from '../services/api';
 import {
   View,
   Text,
@@ -27,10 +28,29 @@ import {
   LongArrowRightIcon,
 } from '../components/Icons';
 
-export default function LoginScreen({ onNavigate }) {
+export default function LoginScreen({ onNavigate, onLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  const [erro, setErro] = useState('');
+  const [aEnviar, setAEnviar] = useState(false);
+
+  const handleLogin = async () => {
+    setErro('');
+    setAEnviar(true);
+    try {
+      const dados = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: { email, password },
+      });
+      onLogin(dados);
+    } catch (e) {
+      setErro(e.message);
+    } finally {
+      setAEnviar(false);
+    }
+  };
 
   return (
     <KeyboardAvoidingView
@@ -101,7 +121,7 @@ export default function LoginScreen({ onNavigate }) {
 
           {/* Account Switch Link */}
           <View style={styles.linkRow}>
-            <Text style={styles.linkBaseText}>Já possui uma conta ? </Text>
+            <Text style={styles.linkBaseText}>Ainda não tem conta ? </Text>
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={() => onNavigate && onNavigate('CriarConta')}
@@ -111,9 +131,11 @@ export default function LoginScreen({ onNavigate }) {
           </View>
 
           {/* Submit Button */}
+          {erro ? <Text style={styles.erroText}>{erro}</Text> : null}
           <TouchableOpacity
             activeOpacity={0.85}
-            onPress={() => onNavigate && onNavigate('Dashboard')}
+            onPress={handleLogin}
+            disabled={aEnviar}
             style={styles.submitButton}
           >
             <Text style={styles.submitButtonText}>Entrar</Text>
@@ -220,5 +242,10 @@ const styles = StyleSheet.create({
   submitArrowWrap: {
     marginLeft: 18,
     marginTop: 1,
+  },
+    erroText: {
+    color: COLOR_AUTH_ACCENT,
+    fontSize: 14,
+    marginTop: 24,
   },
 });

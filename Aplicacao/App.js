@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, StyleSheet, StatusBar, Platform } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -19,6 +20,35 @@ import ContactarNosScreen from './screens/ContactarNosScreen';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState('Login');
+  const [sessao, setSessao] = useState(null);
+  const [aCarregar, setACarregar] = useState(true);
+
+  useEffect(() => {
+    AsyncStorage.getItem('sessao')
+      .then((valor) => {
+        if (valor) {
+          setSessao(JSON.parse(valor));
+          setCurrentScreen('Dashboard');
+        }
+      })
+      .finally(() => setACarregar(false));
+  }, []);
+
+    const iniciarSessao = (dados) => {
+    AsyncStorage.setItem('sessao', JSON.stringify(dados));
+    setSessao(dados);
+    setCurrentScreen('Dashboard');
+  };
+
+    const navegar = (destino) => {
+        if (destino === 'Sair') {
+      AsyncStorage.removeItem('sessao');
+      setSessao(null);
+      setCurrentScreen('Login');
+    } else {
+      setCurrentScreen(destino);
+    }
+  };
 
   const isAuthScreen =
     currentScreen === 'Login' || currentScreen === 'CriarConta';
@@ -26,28 +56,30 @@ export default function App() {
   const renderScreen = () => {
     switch (currentScreen) {
       case 'Login':
-        return <LoginScreen onNavigate={setCurrentScreen} />;
+        return <LoginScreen onNavigate={navegar} onLogin={iniciarSessao} />;
       case 'CriarConta':
-        return <CriarContaScreen onNavigate={setCurrentScreen} />;
-      case 'Dashboard':
-        return <DashboardScreen onNavigate={setCurrentScreen} />;
+        return <CriarContaScreen onNavigate={navegar} onLogin={iniciarSessao} />;
+            case 'Dashboard':
+        return <DashboardScreen onNavigate={navegar} sessao={sessao} />;
       case 'Ferramentas':
-        return <FerramentasScreen onNavigate={setCurrentScreen} />;
+        return <FerramentasScreen onNavigate={navegar} />;
       case 'DetalhesFerramenta':
-        return <DetalhesFerramentaScreen onNavigate={setCurrentScreen} />;
+        return <DetalhesFerramentaScreen onNavigate={navegar} />;
       case 'Alugueis':
-        return <AlugueisScreen onNavigate={setCurrentScreen} />;
+        return <AlugueisScreen onNavigate={navegar} />;
       case 'Historico':
-        return <HistoricoScreen onNavigate={setCurrentScreen} />;
-      case 'Configuracoes':
-        return <ConfiguracoesScreen onNavigate={setCurrentScreen} />;
+        return <HistoricoScreen onNavigate={navegar} />;
+            case 'Configuracoes':
+        return <ConfiguracoesScreen onNavigate={navegar} sessao={sessao} />; 
       case 'ContactarNos':
-        return <ContactarNosScreen onNavigate={setCurrentScreen} />;
+        return <ContactarNosScreen onNavigate={navegar} />;
       default:
-        return <LoginScreen onNavigate={setCurrentScreen} />;
+        return <LoginScreen onNavigate={navegar} />;
     }
   };
 
+  if (aCarregar) return null;
+  
   return (
     <SafeAreaProvider>
       <View

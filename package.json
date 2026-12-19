@@ -1,0 +1,10 @@
+{
+  "name": "vetora",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n API,APP -c blue,green \"npm --prefix Website run dev\" \"npm --prefix Aplicacao run web\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}

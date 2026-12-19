@@ -12,6 +12,7 @@ CREATE TABLE Pessoa (
   telefone      VARCHAR(20)  NULL,
   passwordHash  VARCHAR(255) NOT NULL,
   dataRegisto   DATETIME     NOT NULL,
+  dataEliminacao DATETIME     NULL,
   PRIMARY KEY (idPessoa),
   UNIQUE KEY ukPessoaEmail (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -29,6 +30,8 @@ CREATE TABLE Funcionario (
 CREATE TABLE Cliente (
   idPessoa  INT         NOT NULL,
   nif       VARCHAR(20) NULL,
+  lembretesDevolucao   BOOLEAN     NULL,
+  atualizacoesAluguer  BOOLEAN     NULL,
   PRIMARY KEY (idPessoa),
   UNIQUE KEY ukClienteNif (nif),
   CONSTRAINT fkClientePessoa FOREIGN KEY (idPessoa) REFERENCES Pessoa (idPessoa)
